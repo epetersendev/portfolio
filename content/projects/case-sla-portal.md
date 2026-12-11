@@ -90,6 +90,15 @@ one company.
 | One of A's rows is reassigned to B in Dataverse | A loses access | Pass after a cache clear: gone from the list, download 403 |
 | Anonymous requests to the page, API and file | Sign-in | Pass: redirected to sign-in |
 
+If you wanted to store the files in SharePoint instead, the security model stays the same.
+Portal users never sign in to SharePoint; the site reaches it with its own app permission, so
+table permissions still decide access. You'd turn on document management for the table, then
+add a Parent-scoped permission on Document Location under the Contact-scoped parent, so a
+contact can reach a folder only through a record they own. The trade-offs: SharePoint needs a
+tenant admin to set up, and internal staff with access to the library can see every folder, so
+the library's own permissions need locking down too. In return you get cheaper storage,
+versioning and retention policies.
+
 One thing I'd flag to a team: the portal caches data, so a change made in Dataverse (like
 reassigning a document) can take a few minutes to reach the site unless the cache is cleared.
 
