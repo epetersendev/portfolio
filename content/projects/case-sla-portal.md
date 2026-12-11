@@ -1,9 +1,9 @@
 ---
-title: A Power Pages customer portal with account-scoped security
+title: A Power Pages customer portal with account- and contact-scoped security
 client: Personal project, synthetic data
-summary: A Power Pages site where customer contacts sign in and see only their own company's support cases, with open and overdue counts, built on the same Dataverse tables as the Case and SLA insights report.
+summary: A Power Pages site where customer contacts sign in and see only their own company's support cases and upload private documents only they can see, built on the same Dataverse tables as the Case and SLA insights report.
 role: Designer and developer — security model, site configuration, Liquid, and ALM
-platform: [Power Pages, Dataverse, Liquid, Power Platform, GitHub Actions]
+platform: [Power Pages, Dataverse, Liquid, Dataverse file columns, Power Platform, GitHub Actions]
 year: "2026"
 url: https://github.com/epetersendev/case-sla-insights
 order: 4
@@ -61,3 +61,35 @@ and clearing the site cache each time. Company A had 70 cases (1 open), company 
 | Customer B | Only company B's cases, none of A's | Pass: 50 of 50 rows company B; counts 2 and 2 |
 | Customer A opens a company B case by ID in the URL | No data | Pass: "Case not found"; the user's own case by ID still opens |
 | Customer B opens the company A case by ID | No data | Pass: "Case not found" |
+
+## Second slice: private document upload
+
+Customers also need to send files, such as a signed form or a screenshot, without other people
+at their company seeing them. This is the opposite of the case list: the rule is one person, not
+one company.
+
+![The My Documents page, where a contact sees only their own uploads, synthetic data](/case-sla-portal-my-documents.jpg)
+
+- **A Portal Upload table** with a Contact lookup and a Dataverse **File** column (10 MB max).
+  SharePoint document storage needs a tenant admin to set up, and a file column keeps the file
+  under the same Dataverse security as the row.
+- **A Contact-scoped table permission** through the upload-to-contact relationship, with Read,
+  Create, Write and Append, plus a Self-scoped Contact permission with Append To, so the form
+  can link each new row to the signed-in contact.
+- **A two-step upload.** A file column can't take a file until the row exists, so an Insert
+  form saves the name and sets the contact automatically, then redirects to an Edit form for
+  the same row where the file is attached.
+- **Downloads through the portal Web API**, which checks the same table permission as the list.
+
+| Test (two contacts at the same company) | Expected | Result |
+|---|---|---|
+| Contact A uploads two files | Saved on A's rows, listed and downloadable | Pass |
+| Contact A opens the list | Only A's documents | Pass: B's document not shown |
+| Contact A requests B's file, record and an update through the Web API | Denied | Pass: 403 on all three |
+| Contact A opens B's record in the edit form by ID | Denied | Pass: permissions message |
+| One of A's rows is reassigned to B in Dataverse | A loses access | Pass after a cache clear: gone from the list, download 403 |
+| Anonymous requests to the page, API and file | Sign-in | Pass: redirected to sign-in |
+
+One thing I'd flag to a team: the portal caches data, so a change made in Dataverse (like
+reassigning a document) can take a few minutes to reach the site unless the cache is cleared.
+
